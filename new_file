@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Таблица Шульте: Математический вызов</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/roboto@5.0.8/index.css">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+        font-family: 'Roboto', sans-serif;
+        background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+        color: white;
+    }
+    .container {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        padding: 30px;
+        width: 100%;
+        max-width: 900px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+    h1 {
+        text-align: center;
+        margin-bottom: 25px;
+        font-size: 2rem;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+    .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: center;
+        margin-bottom: 20px;
+    }
+    button {
+        padding: 12px 22px;
+        border: none;
+        border-radius: 50px;
+        background: white;
+        color: #6a11cb;
+        font-weight: 700;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        font-family: inherit;
+    }
+    button:hover:not(:disabled) {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+    }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        background: #e0e0e0;
+        color: #888;
+    }
+    .level-info {
+        text-align: center;
+        margin-bottom: 10px;
+        font-size: 1.1rem;
+        opacity: 0.95;
+        font-weight: 500;
+    }
+    .hint-info {
+        text-align: center;
+        margin-bottom: 15px;
+        font-size: 0.95rem;
+        opacity: 0.75;
+        font-style: italic;
+    }
+    .game-info {
+        text-align: center;
+        margin-bottom: 15px;
+        font-size: 1.8rem;
+        font-weight: 700;
+        min-height: 45px;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        letter-spacing: 1px;
+    }
+    .game-info.error {
+        color: #ffeb3b;
+        animation: fadeIn 0.4s;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .grid-container {
+        display: grid;
+        gap: 6px;
+        margin: 0 auto;
+        max-width: 720px;
+    }
+    .cell {
+        aspect-ratio: 1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: 700;
+        background: rgba(255, 255, 255, 0.95);
+        color: #2575fc;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        user-select: none;
+    }
+    .cell:hover:not(.found):not(.correct) {
+        background: white;
+        transform: scale(1.05);
+    }
+    .cell.correct {
+        background: #4CAF50;
+        color: white;
+        animation: pulse 0.6s;
+    }
+    .cell.incorrect {
+        background: #f44336;
+        color: white;
+        animation: shake 0.5s;
+    }
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.15); }
+        100% { transform: scale(1); }
+    }
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-8px); }
+        75% { transform: translateX(8px); }
+    }
+    .timer {
+        text-align: center;
+        font-size: 1.2rem;
+        margin-top: 15px;
+        font-weight: 500;
+    }
+    .success-message {
+        text-align: center;
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: #a5d6a7;
+        margin-top: 20px;
+        min-height: 30px;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+    .overlay {
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: rgba(0,0,0,0.7);
+        z-index: 5;
+    }
+    .selector {
+        position: fixed;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        background: white;
+        color: #333;
+        padding: 30px;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+        z-index: 10;
+        width: 90%;
+        max-width: 420px;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+    .selector-title {
+        text-align: center;
+        margin-bottom: 20px;
+        font-size: 1.5rem;
+        color: #6a11cb;
+    }
+    .selector-options {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .selector-btn {
+        padding: 12px;
+        background: #e8eaf6;
+        color: #333;
+        border: none;
+        border-radius: 10px;
+        font-size: 1.05rem;
+        cursor: pointer;
+        transition: background 0.3s;
+        font-family: inherit;
+        font-weight: 500;
+    }
+    .selector-btn:hover { background: #c5cae9; }
+    .close-btn {
+        position: absolute;
+        top: 12px; right: 16px;
+        background: none;
+        border: none;
+        font-size: 1.8rem;
+        cursor: pointer;
+        color: #666;
+        box-shadow: none;
+        padding: 0;
+        width: auto;
+    }
+    .hidden { display: none !important; }
+    @media (max-width: 600px) {
+        h1 { font-size: 1.4rem; }
+        .game-info { font-size: 1.4rem; }
+        button { padding: 10px 16px; font-size: 0.9rem; }
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>🧠 Таблица Шульте: Математический вызов</h1>
+    <div class="controls">
+        <button id="startBtn">▶ Начать игру</button>
+        <button id="levelBtn">🎯 Выбрать уровень</button>
+        <button id="reservedBtn" disabled title="Скоро...">🔒 Зарезервировано</button>
+    </div>
+    <div class="level-info" id="levelInfo">Уровень: 1 (3×3)</div>
+    <div class="hint-info">Найдите в таблице разность между наибольшим и наименьшим числами</div>
+    <div class="game-info" id="gameInfo"></div>
+    <div class="grid-container" id="gridContainer"></div>
+    <div class="timer" id="timer"></div>
+    <div class="success-message" id="successMessage"></div>
+</div>
+
+<div class="overlay hidden" id="levelOverlay"></div>
+<div class="selector hidden" id="levelSelector">
+    <button class="close-btn" id="closeLevelBtn">&times;</button>
+    <div class="selector-title">Выберите уровень</div>
+    <div class="selector-options">
+        <button class="selector-btn" data-level="1">Уровень 1 — сетка 3×3</button>
+        <button class="selector-btn" data-level="2">Уровень 2 — сетка 4×4</button>
+        <button class="selector-btn" data-level="3">Уровень 3 — сетка 5×5</button>
+        <button class="selector-btn" data-level="4">Уровень 4 — сетка 6×6</button>
+        <button class="selector-btn" data-level="5">Уровень 5 — сетка 7×7</button>
+        <button class="selector-btn" data-level="6">Уровень 6 — сетка 8×8</button>
+        <button class="selector-btn" data-level="7">Уровень 7 — сетка 9×9</button>
+    </div>
+</div>
+
+<script>
+    const LEVELS = [
+        { size: 3, label: '3×3' },
+        { size: 4, label: '4×4' },
+        { size: 5, label: '5×5' },
+        { size: 6, label: '6×6' },
+        { size: 7, label: '7×7' },
+        { size: 8, label: '8×8' },
+        { size: 9, label: '9×9' }
+    ];
+
+    let currentLevel = 1;
+    let gameActive = false;
+    let showingError = false;
+    let hadError = false;
+    let startTime = 0;
+    let timerInterval = null;
+    let transitionTimeout = null;
+    let targetValue = 0;
+    let minValInGrid = 0;
+    let maxValInGrid = 0;
+    let numbers = [];
+    let gridSize = 3;
+
+    const startBtn = document.getElementById('startBtn');
+    const levelBtn = document.getElementById('levelBtn');
+    const gameInfo = document.getElementById('gameInfo');
+    const levelInfo = document.getElementById('levelInfo');
+    const gridContainer = document.getElementById('gridContainer');
+    const timerElement = document.getElementById('timer');
+    const successMessage = document.getElementById('successMessage');
+    const levelOverlay = document.getElementById('levelOverlay');
+    const levelSelector = document.getElementById('levelSelector');
+    const closeLevelBtn = document.getElementById('closeLevelBtn');
+
+    // Генерация чисел для уровня
+    function generateNumbers(level) {
+        const config = LEVELS[level - 1];
+        const size = config.size;
+        const totalCells = size * size;
+
+        // minVal ∈ [11, min(49, 99 - totalCells + 1)]
+        const maxMinVal = Math.min(49, 99 - totalCells + 1);
+        if (maxMinVal < 11) {
+            // fallback на случай невозможности
+            return {
+                nums: Array.from({ length: totalCells }, (_, i) => i + 11),
+                target: totalCells - 1,
+                size,
+                minVal: 11,
+                maxVal: 11 + totalCells - 1
+            };
+        }
+
+        for (let attempt = 0; attempt < 200; attempt++) {
+            const minVal = Math.floor(Math.random() * (maxMinVal - 11 + 1)) + 11;
+            const minMaxVal = Math.max(minVal + totalCells - 1, 2 * minVal);
+            if (minMaxVal > 99) continue;
+            const maxVal = Math.floor(Math.random() * (99 - minMaxVal + 1)) + minMaxVal;
+            const target = maxVal - minVal;
+
+            if (target < 11 || target > 99) continue;
+            if (target === minVal || target === maxVal) continue;
+
+            const mandatory = new Set([minVal, maxVal, target]);
+            const pool = [];
+            for (let i = minVal; i <= maxVal; i++) {
+                if (!mandatory.has(i)) pool.push(i);
+            }
+            const needed = totalCells - mandatory.size;
+            if (pool.length < needed) continue;
+
+            // Перемешиваем пул
+            for (let i = pool.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [pool[i], pool[j]] = [pool[j], pool[i]];
+            }
+
+            const nums = [...mandatory, ...pool.slice(0, needed)];
+            // Перемешиваем итоговый массив
+            for (let i = nums.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [nums[i], nums[j]] = [nums[j], nums[i]];
+            }
+
+            return { nums, target, size, minVal, maxVal };
+        }
+
+        // Крайний fallback
+        const minVal = 11;
+        const maxVal = 11 + totalCells - 1;
+        const nums = [];
+        for (let i = 0; i < totalCells; i++) nums.push(minVal + i);
+        for (let i = nums.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [nums[i], nums[j]] = [nums[j], nums[i]];
+        }
+        return { nums, target: maxVal - minVal, size, minVal, maxVal };
+    }
+
+    function createGrid() {
+        gridContainer.innerHTML = '';
+        gridContainer.style.gridTemplateColumns = `repeat(${gridSize}, 1fr)`;
+
+        // Размер шрифта зависит от размера сетки
+        const fontSize = gridSize <= 4 ? '1.7rem' : (gridSize <= 6 ? '1.4rem' : '1.15rem');
+
+        numbers.forEach((num) => {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.textContent = num;
+            cell.style.fontSize = fontSize;
+            cell.dataset.value = num;
+            cell.addEventListener('click', () => handleCellClick(num, cell));
+            gridContainer.appendChild(cell);
+        });
+    }
+
+    function handleCellClick(value, cell) {
+        // Состояние: показана ошибка, ждём клика на правильный ответ
+        if (showingError) {
+            if (value === targetValue) {
+                // Правильный клик после ошибки — переход без "Победы"
+                showingError = false;
+                cell.classList.add('correct');
+                proceedToNextLevel(false, null);
+            }
+            return;
+        }
+
+        if (!gameActive) return;
+
+        if (value === targetValue) {
+            cell.classList.add('correct');
+            gameActive = false;
+            clearInterval(timerInterval);
+            const endTime = Date.now();
+            const timeTaken = ((endTime - startTime) / 1000).toFixed(1);
+            proceedToNextLevel(!hadError, timeTaken);
+        } else {
+            // Ошибка
+            cell.classList.add('incorrect');
+            setTimeout(() => cell.classList.remove('incorrect'), 600);
+            gameActive = false;
+            showingError = true;
+            hadError = true;
+            clearInterval(timerInterval);
+            gameInfo.textContent = `${maxValInGrid} − ${minValInGrid} = ${targetValue}`;
+            gameInfo.classList.add('error');
+        }
+    }
+
+    function proceedToNextLevel(showWinMessage, timeTaken) {
+        if (currentLevel >= LEVELS.length) {
+            if (showWinMessage) {
+                successMessage.textContent = `🏆 Победа! Вы выиграли! Время: ${timeTaken} сек`;
+            } else {
+                successMessage.textContent = timeTaken
+                    ? `Все уровни пройдены! Время: ${timeTaken} сек`
+                    : `Все уровни пройдены!`;
+            }
+            gameInfo.textContent = '';
+            gameInfo.classList.remove('error');
+            startBtn.textContent = '▶ Играть снова';
+            currentLevel = 1;
+            updateLevelInfo();
+        } else {
+            if (showWinMessage) {
+                successMessage.textContent = `✓ Верно! Время: ${timeTaken} сек. Следующий уровень...`;
+            } else {
+                successMessage.textContent = 'Следующий уровень...';
+            }
+            gameInfo.textContent = '';
+            gameInfo.classList.remove('error');
+            transitionTimeout = setTimeout(() => {
+                currentLevel++;
+                updateLevelInfo();
+                startCurrentLevel();
+            }, 1600);
+        }
+    }
+
+    function startCurrentLevel() {
+        if (transitionTimeout) {
+            clearTimeout(transitionTimeout);
+            transitionTimeout = null;
+        }
+        clearInterval(timerInterval);
+
+        const data = generateNumbers(currentLevel);
+        numbers = data.nums;
+        targetValue = data.target;
+        gridSize = data.size;
+        minValInGrid = data.minVal;
+        maxValInGrid = data.maxVal;
+
+        createGrid();
+        // НЕ показываем искомое число — игрок считает сам
+        gameInfo.textContent = '';
+        gameInfo.classList.remove('error');
+        successMessage.textContent = '';
+        timerElement.textContent = 'Время: 0.0 сек';
+
+        gameActive = true;
+        showingError = false;
+        startTime = Date.now();
+
+        timerInterval = setInterval(() => {
+            if (!gameActive && !showingError) {
+                clearInterval(timerInterval);
+                return;
+            }
+            const t = ((Date.now() - startTime) / 1000).toFixed(1);
+            timerElement.textContent = `Время: ${t} сек`;
+        }, 100);
+    }
+
+    function updateLevelInfo() {
+        const cfg = LEVELS[currentLevel - 1];
+        levelInfo.textContent = `Уровень: ${currentLevel} (${cfg.label})`;
+    }
+
+    // Кнопка «Начать игру»
+    startBtn.addEventListener('click', () => {
+        if (transitionTimeout) {
+            clearTimeout(transitionTimeout);
+            transitionTimeout = null;
+        }
+        hadError = false;
+        showingError = false;
+        startBtn.textContent = '🔄 Начать заново';
+        startCurrentLevel();
+    });
+
+    // Выбор уровня
+    levelBtn.addEventListener('click', () => {
+        levelOverlay.classList.remove('hidden');
+        levelSelector.classList.remove('hidden');
+    });
+    closeLevelBtn.addEventListener('click', () => {
+        levelOverlay.classList.add('hidden');
+        levelSelector.classList.add('hidden');
+    });
+    levelOverlay.addEventListener('click', () => {
+        levelOverlay.classList.add('hidden');
+        levelSelector.classList.add('hidden');
+    });
+    document.querySelectorAll('.selector-btn[data-level]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            currentLevel = parseInt(btn.dataset.level, 10);
+            updateLevelInfo();
+            levelOverlay.classList.add('hidden');
+            levelSelector.classList.add('hidden');
+            hadError = false;
+            showingError = false;
+            startBtn.textContent = '🔄 Начать заново';
+            startCurrentLevel();
+        });
+    });
+
+    // Инициализация
+    updateLevelInfo();
+</script>
+</body>
+</html>
